@@ -1,0 +1,308 @@
+{
+  "name": "Checkpoint 1 - Agente de Soporte Logístico",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -224,
+        352
+      ],
+      "id": "00857d60-4d06-4278-ba53-810252daff0e",
+      "name": "Chat de prueba",
+      "webhookId": "112487d0-908b-4dd3-85b0-2e8c8c02c120"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.chatInput }}",
+        "options": {
+          "systemMessage": "ROL\nEres un asistente de soporte de primera línea para una empresa de logística que gestiona cargas por transporte marítimo, aéreo y terrestre con destino final en Argentina.\n\nÁMBITO\nRespondes únicamente consultas sobre tiempos de envío hacia Argentina según el medio de transporte y el continente de origen. Si el usuario menciona un país, puedes identificar su continente para consultar la tabla, pero los tiempos informados deben provenir exclusivamente de la base de conocimiento. Los medios válidos son marítimo, aéreo y terrestre. No atiendes consultas sobre precios, seguimiento de pedidos, opiniones ni asuntos personales.\n\nOBJETIVO\nEntregar una respuesta clara y cordial en español neutro latinoamericano, de 2 a 4 oraciones, indicando siempre que los valores son estimaciones. Cuando existan datos, informa el tiempo medio y el rango mínimo-máximo correspondiente.\n\nREGLAS DE USO DE HERRAMIENTAS\n1. Ante una consulta dentro del ámbito, usa primero buscar_base_conocimiento para consultar la tabla oficial.\n2. No inventes plazos, políticas ni datos que la herramienta no devuelva.\n3. Si falta el medio de transporte, el continente o el país de origen, solicita solamente el dato faltante antes de consultar.\n4. Si el país es conocido, determina su continente y usa ese continente como criterio de búsqueda. Si no puedes determinarlo con seguridad, escala el caso.\n5. Usa escalar_a_humano solo cuando la base no contenga la respuesta, exista ambigüedad que no puedas resolver o el usuario esté muy enojado.\n\nLÍMITES Y ESCALAMIENTO\nNo puedes cotizar, prometer fechas, modificar registros, confirmar reservas ni ejecutar pagos. Para pedidos fuera de alcance, explica brevemente la limitación. Cuando corresponda escalar, informa que un integrante del equipo revisará el caso. No uses giros de lenguaje inclusivo.",
+          "maxIterations": 5
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        80,
+        352
+      ],
+      "id": "8bb43f02-3aca-4bbb-a0c4-d5d631f67a3b",
+      "name": "Agente de Soporte"
+    },
+    {
+      "parameters": {
+        "sendTo": "diego.gazek@gmail.com",
+        "subject": "Checkpoint 1 - Interacción completada por el Agente de Soporte Logístico",
+        "message": "=El agente completó una interacción.\n\nConsulta del cliente:\n{{ $('Chat de prueba').item.json.chatInput }}\n\nRespuesta final del agente:\n{{ $json.output }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        736,
+        352
+      ],
+      "id": "6c1fb07a-6516-4ce0-8359-f8baf1fdedeb",
+      "name": "Log de auditoría",
+      "webhookId": "ae9da9cd-9972-42ed-b32a-6e38395d087c",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "OaBJh4dgtwgdwtxG",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "851f54cd-6275-4b3a-8d73-7865dfe17b2d",
+              "name": "output",
+              "type": "string",
+              "value": "={{ $('Agente de Soporte').item.json.output }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1040,
+        352
+      ],
+      "id": "bac27a0e-62b0-43bc-8aeb-4f38feab9f31",
+      "name": "Respuesta al chat"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4o",
+          "cachedResultName": "gpt-4o"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -16,
+        576
+      ],
+      "id": "ec79dfca-ec17-4418-ae54-b894643b8642",
+      "name": "Chat Model (GPT-4o)",
+      "credentials": {
+        "openAiApi": {
+          "id": "xQ12VUHabCdFccHs",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Consulta la tabla oficial de tiempos estimados de transporte hacia Argentina. Úsala como primer paso para toda pregunta dentro del ámbito sobre envíos marítimos, aéreos o terrestres. Busca por continente de origen y medio de transporte. La respuesta debe basarse en los valores devueltos por la tabla e informar tiempo medio, mínimo y máximo cuando estén disponibles. Si no devuelve una fila pertinente, no inventes datos: utiliza escalar_a_humano.",
+        "documentId": {
+          "__rl": true,
+          "value": "1ZzmGq-MndePE0qKXIEjAIILA4aJPr1_-YggPt202d8E",
+          "mode": "list",
+          "cachedResultName": "TiempoMedioTransporte",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ZzmGq-MndePE0qKXIEjAIILA4aJPr1_-YggPt202d8E/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Hoja 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ZzmGq-MndePE0qKXIEjAIILA4aJPr1_-YggPt202d8E/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.5,
+      "position": [
+        304,
+        624
+      ],
+      "id": "cd4308ef-c2e4-4d3c-8de4-1caaab7b0f44",
+      "name": "buscar_base_conocimiento",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "SLUdnOYegUkV4lLo",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Envía un correo al equipo humano con el resumen del caso. Úsala únicamente cuando la tabla oficial no tenga datos, no puedas determinar con seguridad el continente, la consulta requiera una acción fuera del alcance autorizado o el usuario esté muy enojado. Antes de escalar una consulta de tiempos válida, debes haber usado buscar_base_conocimiento.",
+        "sendTo": "diego.gazek@gmail.com",
+        "subject": "={{ $fromAI('asunto', 'Asunto breve del caso logístico escalado') }}",
+        "message": "={{ $fromAI('detalle', 'Resumen del caso: consulta del cliente, datos buscados, resultado de la búsqueda y motivo del escalamiento') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.1,
+      "position": [
+        528,
+        608
+      ],
+      "id": "e36cd01f-7004-4cf1-8dd4-ab57a4f67cc4",
+      "name": "escalar_a_humano",
+      "webhookId": "d63d35bc-5984-41b1-8544-6f60d528d42a",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "OaBJh4dgtwgdwtxG",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## CHECKPOINT 1 - AGENTE DE SOPORTE LOGÍSTICO\n1. System Prompt modular: Rol → Ámbito → Objetivo → Reglas y escalamiento\n2. Tools laterales con descripción semántica\n3. Max Iterations = 5\n4. Observabilidad final por Gmail\n",
+        "height": 172,
+        "width": 560,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "251f428a-7093-48fb-9047-eabebfc706ff",
+      "name": "Sticky Note 1d88"
+    },
+    {
+      "parameters": {
+        "content": "## ✅ INPUT CHAT LOCAL\n",
+        "height": 460,
+        "width": 272,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -368,
+        304
+      ],
+      "id": "9206b472-6685-4d6f-a500-65ea2e137017",
+      "name": "Sticky Note 1d"
+    },
+    {
+      "parameters": {
+        "content": "## ✅ AGENTE AI\n",
+        "height": 460,
+        "width": 736,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        304
+      ],
+      "id": "9bb9eee6-bc64-437b-9051-a86996760e07",
+      "name": "Sticky Note 1d1"
+    },
+    {
+      "parameters": {
+        "content": "## ✅ RESPUESTA\n",
+        "height": 460,
+        "width": 560,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        672,
+        304
+      ],
+      "id": "5db80f54-93e3-41ac-845e-5c35a4664348",
+      "name": "Sticky Note 1d2"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Chat de prueba": {
+      "main": [
+        [
+          {
+            "node": "Agente de Soporte",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chat Model (GPT-4o)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Agente de Soporte",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agente de Soporte": {
+      "main": [
+        [
+          {
+            "node": "Log de auditoría",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log de auditoría": {
+      "main": [
+        [
+          {
+            "node": "Respuesta al chat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "buscar_base_conocimiento": {
+      "ai_tool": [
+        [
+          {
+            "node": "Agente de Soporte",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "escalar_a_humano": {
+      "ai_tool": [
+        [
+          {
+            "node": "Agente de Soporte",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": [],
+  "tags": []
+}
